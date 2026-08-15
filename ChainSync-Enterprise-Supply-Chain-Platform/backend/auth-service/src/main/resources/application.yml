@@ -1,0 +1,38 @@
+server:
+  port: 8081
+
+spring:
+  application:
+    name: auth-service
+  datasource:
+    url: jdbc:postgresql://localhost:5432/supplyflow_db
+    username: postgres
+    password: postgres
+    driver-class-name: org.postgresql.Driver
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: true
+    properties:
+      hibernate:
+        format_sql: true
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+  data:
+    redis:
+      host: localhost
+      port: 6379
+
+eureka:
+  client:
+    serviceUrl:
+      defaultZone: http://localhost:8761/eureka/
+  instance:
+    preferIpAddress: true
+
+jwt:
+  # Base64 encoded 256-bit key
+  secret: dGhpcy1pcy1hLXNlY3JldC1rZXktZm9yLXN1cHBseWZsb3ctZW50ZXJwcmlzZS1zZWN1cml0eS1zZXJ2aWNl
+  # 15 minutes (in milliseconds)
+  expiration: 900000
+  # 7 days (in milliseconds)
+  refresh-expiration: 604800000

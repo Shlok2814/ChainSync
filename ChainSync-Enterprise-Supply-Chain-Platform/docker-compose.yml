@@ -1,0 +1,266 @@
+version: '3.8'
+
+services:
+  # Database Layer: PostgreSQL
+  postgres-db:
+    image: postgres:15-alpine
+    container_name: postgres-db
+    command: postgres -c max_connections=250
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_DB: supplyflow_db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - supplyflow-net
+
+  # Database Layer: MongoDB
+  mongo-db:
+    image: mongo:6.0-jammy
+    container_name: mongo-db
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo_data:/data/db
+    networks:
+      - supplyflow-net
+
+  # Caching Layer: Redis
+  redis-cache:
+    image: redis:7-alpine
+    container_name: redis-cache
+    ports:
+      - "6379:6379"
+    networks:
+      - supplyflow-net
+
+  # Discovery Server (Eureka)
+  discovery-service:
+    build: ./backend/discovery-service
+    container_name: discovery-service
+    ports:
+      - "8761:8761"
+    networks:
+      - supplyflow-net
+
+  # API Gateway
+  api-gateway:
+    build: ./backend/api-gateway
+    container_name: api-gateway
+    ports:
+      - "8080:8080"
+    environment:
+      - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://discovery-service:8761/eureka/
+      - SPRING_DATA_REDIS_HOST=redis-cache
+    depends_on:
+      - discovery-service
+      - redis-cache
+    networks:
+      - supplyflow-net
+
+  # Microservice: Auth
+  auth-service:
+    build: ./backend/auth-service
+    container_name: auth-service
+    ports:
+      - "8081:8081"
+    environment:
+      - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://discovery-service:8761/eureka/
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://postgres-db:5432/supplyflow_db
+      - SPRING_DATA_REDIS_HOST=redis-cache
+    depends_on:
+      - discovery-service
+      - postgres-db
+      - redis-cache
+    networks:
+      - supplyflow-net
+
+  # Microservice: User
+  user-service:
+    build: ./backend/user-service
+    container_name: user-service
+    ports:
+      - "8082:8082"
+    environment:
+      - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://discovery-service:8761/eureka/
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://postgres-db:5432/supplyflow_db
+    depends_on:
+      - discovery-service
+      - postgres-db
+    networks:
+      - supplyflow-net
+
+  # Microservice: Product
+  product-service:
+    build: ./backend/product-service
+    container_name: product-service
+    ports:
+      - "8083:8083"
+    environment:
+      - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://discovery-service:8761/eureka/
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://postgres-db:5432/supplyflow_db
+      - SPRING_DATA_REDIS_HOST=redis-cache
+    depends_on:
+      - discovery-service
+      - postgres-db
+      - redis-cache
+    networks:
+      - supplyflow-net
+
+  # Microservice: Inventory
+  inventory-service:
+    build: ./backend/inventory-service
+    container_name: inventory-service
+    ports:
+      - "8084:8084"
+    environment:
+      - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://discovery-service:8761/eureka/
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://postgres-db:5432/supplyflow_db
+    depends_on:
+      - discovery-service
+      - postgres-db
+    networks:
+      - supplyflow-net
+
+  # Microservice: Warehouse
+  warehouse-service:
+    build: ./backend/warehouse-service
+    container_name: warehouse-service
+    ports:
+      - "8085:8085"
+    environment:
+      - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://discovery-service:8761/eureka/
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://postgres-db:5432/supplyflow_db
+    depends_on:
+      - discovery-service
+      - postgres-db
+    networks:
+      - supplyflow-net
+
+  # Microservice: Supplier
+  supplier-service:
+    build: ./backend/supplier-service
+    container_name: supplier-service
+    ports:
+      - "8086:8086"
+    environment:
+      - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://discovery-service:8761/eureka/
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://postgres-db:5432/supplyflow_db
+    depends_on:
+      - discovery-service
+      - postgres-db
+    networks:
+      - supplyflow-net
+
+  # Microservice: Purchase
+  purchase-service:
+    build: ./backend/purchase-service
+    container_name: purchase-service
+    ports:
+      - "8087:8087"
+    environment:
+      - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://discovery-service:8761/eureka/
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://postgres-db:5432/supplyflow_db
+    depends_on:
+      - discovery-service
+      - postgres-db
+    networks:
+      - supplyflow-net
+
+  # Microservice: Sales Order
+  sales-order-service:
+    build: ./backend/sales-order-service
+    container_name: sales-order-service
+    ports:
+      - "8088:8088"
+    environment:
+      - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://discovery-service:8761/eureka/
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://postgres-db:5432/supplyflow_db
+    depends_on:
+      - discovery-service
+      - postgres-db
+    networks:
+      - supplyflow-net
+
+  # Microservice: Shipment
+  shipment-service:
+    build: ./backend/shipment-service
+    container_name: shipment-service
+    ports:
+      - "8089:8089"
+    environment:
+      - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://discovery-service:8761/eureka/
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://postgres-db:5432/supplyflow_db
+    depends_on:
+      - discovery-service
+      - postgres-db
+    networks:
+      - supplyflow-net
+
+  # Microservice: Notification
+  notification-service:
+    build: ./backend/notification-service
+    container_name: notification-service
+    ports:
+      - "8090:8090"
+    environment:
+      - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://discovery-service:8761/eureka/
+      - SPRING_DATA_MONGODB_URI=mongodb://mongo-db:27017/supplyflow_db
+    depends_on:
+      - discovery-service
+      - mongo-db
+    networks:
+      - supplyflow-net
+
+  # Microservice: Audit
+  audit-service:
+    build: ./backend/audit-service
+    container_name: audit-service
+    ports:
+      - "8091:8091"
+    environment:
+      - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://discovery-service:8761/eureka/
+      - SPRING_DATA_MONGODB_URI=mongodb://mongo-db:27017/supplyflow_db
+    depends_on:
+      - discovery-service
+      - mongo-db
+    networks:
+      - supplyflow-net
+
+  # Microservice: Analytics
+  analytics-service:
+    build: ./backend/analytics-service
+    container_name: analytics-service
+    ports:
+      - "8092:8092"
+    environment:
+      - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://discovery-service:8761/eureka/
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://postgres-db:5432/supplyflow_db
+    depends_on:
+      - discovery-service
+      - postgres-db
+    networks:
+      - supplyflow-net
+
+  # Frontend Nginx Server Client
+  frontend:
+    build: ./frontend
+    container_name: supplyflow-frontend
+    ports:
+      - "80:80"
+    depends_on:
+      - api-gateway
+      - analytics-service
+    networks:
+      - supplyflow-net
+
+volumes:
+  postgres_data:
+  mongo_data:
+
+networks:
+  supplyflow-net:
+    driver: bridge
